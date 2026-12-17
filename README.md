@@ -2,7 +2,7 @@
 
 Privacy-first family location for Home Assistant. PositionGuard exposes
 your family group's presence as native `device_tracker` and
-`binary_sensor` entities, with area-level granularity — home, school,
+`binary_sensor` entities, at the level of places — home, school,
 grandma's house — instead of exact coordinates.
 
 Built for Home Assistant users who want reliable family presence
@@ -15,8 +15,8 @@ services.
 
 ## What's different about this
 
-- **Area-level, not coordinate-level.** PositionGuard reports presence
-  as "in this area" or "not in this area" — never exact GPS coordinates.
+- **Places, not coordinates.** PositionGuard reports presence as "at
+  this place" or "not at this place" — never exact GPS coordinates.
   Your dashboard shows where family members are *grouped*, not where
   they stand.
 - **One install per person.** Family members install the PositionGuard
@@ -36,12 +36,12 @@ When configured, the integration exposes one device per group with the
 following entities per family member:
 
 - **`device_tracker.<member>_in_<group>`** — whole-group presence.
-  States: `home` (member is in any area belonging to this group),
-  `not_home` (member is outside all group areas), `unavailable` (sharing
+  States: `home` (member is at any place in this group), `not_home`
+  (member is at none of the group's places), `unavailable` (sharing
   paused).
-- **`binary_sensor.<member>_at_<area>`** — per-area presence, one per
-  (member, area) combination. State `on` (in this specific area), `off`
-  (not in this specific area), `unavailable` (sharing paused).
+- **`binary_sensor.<member>_at_<place>`** — per-place presence, one per
+  member and place. State `on` (at this place), `off` (not at this
+  place), `unavailable` (sharing paused).
   *Disabled by default* — enable only the ones you want to use.
 - **`binary_sensor.<member>_outside_usual_area`** — Safety Zone status,
   one per member per group. `on` exactly when PositionGuard has a fresh
@@ -57,8 +57,8 @@ following entities per family member:
   states read **Outside** and **Inside**; the state itself stays `on` /
   `off`, which is what automations and history use.
 
-Each entity exposes useful attributes including `area` (the specific
-area within the group, if any) and `sharing_status` (`active` or
+Each entity exposes useful attributes including `area` (the place in
+the group the member is at, if any) and `sharing_status` (`active` or
 `disabled`). When PositionGuard provides Safety Zone data, more ride
 along: `safety_status` (`at_area` / `in_zone` / `out_of_zone` /
 `stale`), `safety_area` (the name of the member's own matched place,
@@ -94,8 +94,9 @@ visible under Settings → Devices & Services → PositionGuard:
 
 - **Home Assistant**: 2026.3 or later (required for proper icon
   rendering)
-- **PositionGuard app**: latest version on iOS App Store
-  ([download](https://apps.apple.com/app/id6758687496)). Android support is in open beta on [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app) 
+- **PositionGuard app**: latest version on the App Store
+  ([download](https://apps.apple.com/app/id6758687496)). Creating an API
+  key in the app needs PositionGuard 3.0 or later on iPhone. Android support is in open beta on [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app) 
   (US and Sweden for now). If you're in another region or the beta is full, mention it in the [Discussions](https://github.com/positionguard/positionguard-homeassistant/discussions)
   tab and I'll help you get access.
 - **HACS**: recommended for installation, though manual install is
@@ -105,17 +106,18 @@ visible under Settings → Devices & Services → PositionGuard:
 
 ## Account and usage limits
 
-The integration requires a PositionGuard account (free) and an API key from 
-[dev.positionguardai.com](https://dev.positionguardai.com).
-Free tier covers a typical household:
+The integration requires a PositionGuard account (free) and an API key
+(see [step 2](#2-get-an-api-key)). The free tier covers a typical
+household:
 
-Up to 3 groups
-Up to 3 areas per group
-Up to 10 members per group
+- Up to 3 groups of your own
+- Up to 5 places
+- Up to 10 members per private group
 
-An optional paid tier on iOS raises these limits (unlimited groups and members, up to 20 
-areas per group) for larger setups. A typical family — one group, home/school/work areas, 
-everyone in it — fits comfortably in the free tier.
+Premium, on iPhone, adds more places, unlimited groups and members, for
+larger setups. A typical family — one group, with home, school and work
+as places, everyone in it — fits comfortably in the free tier.
+
 The integration polls the PositionGuard API every 30 seconds per configured group, 
 which is well within the API's rate limits — no tuning needed.
 
@@ -123,9 +125,9 @@ which is well within the API's rate limits — no tuning needed.
 
 ## Installation
 
-You'll go through three places: the PositionGuard app (to set up your
-account and family), the developer portal (to mint an API key), and HACS
-(to install this integration).
+You'll use the PositionGuard app (to set up your account and family,
+and to create an API key), and HACS (to install this integration). On
+Android, the key comes from the developer portal for now.
 
 ### 1. Install the PositionGuard app and set up your family
 
@@ -133,24 +135,40 @@ account and family), the developer portal (to mint an API key), and HACS
    or [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
 2. Sign in with your phone number (SMS verification).
 3. Create a family group. Default name is "Family"; rename if you like.
-4. Add areas to the group: at minimum a "Home" area centered on your
+4. Add places to the group: at minimum a "Home" place centered on your
    house. Add others as needed (work, school, grandma's house, etc.).
-   The integration will expose every member-area combination as a
-   binary sensor.
+   The integration will expose every member and place as a binary
+   sensor.
 5. Invite family members to the group. They install the app and accept
    the invite. Sharing can be paused per-person at any time.
 6. Confirm your own and family members' positions update on the app's
    map. **Wait at least 30 seconds after any change** for presence
    state to propagate before checking in HA.
 
-### 2. Get your API key from the developer portal
+### 2. Get an API key
+
+**On iPhone, PositionGuard 3.0 or later:**
+
+1. Open **Settings → Developer → Create a key**.
+2. Give it a descriptive name (e.g., "Home Assistant") and choose
+   **Integration**.
+3. Leave the read permissions on, as they start. Home Assistant uses all
+   four. Leave **Can move places** off (it's off unless you turn it on):
+   this integration never moves places.
+4. Tap **Create key** and copy the key — it's shown once only. Store it
+   somewhere safe (a password manager works well).
+
+**On Android (0.9.x), or from a computer:** use the developer portal.
 
 1. Visit [dev.positionguardai.com](https://dev.positionguardai.com).
 2. Sign in with the same phone number you used for the app.
-3. Click **Create API key**, give it a descriptive name (e.g.,
-   "Home Assistant").
-4. Copy the key — it's shown once only. Store it somewhere safe (a
-   password manager works well).
+3. Click **New key**, give it a descriptive name, choose **Integration**,
+   and click **Create key**.
+4. Copy the key — it's shown once only.
+
+Keys from the app and from the portal are the same kind of key, and
+either works here. Android 3.0 will create keys in the app the same way
+as iPhone once it ships.
 
 ### 3. Install the integration via HACS
 
@@ -208,11 +226,11 @@ instances you run.
 **How it's expected to work:**
 - Each HA instance runs the integration independently (same or separate
   API keys).
-- "Home" / present area can be configured differently per instance if
+- "Home" / present place can be configured differently per instance if
   desired.
 - Family members set up the app once — no extra setup per instance on
   their side.
-- The `currentArea` attribute gives visibility across all areas from any
+- The `area` attribute shows which place a member is at, from any
   instance.
 
 **Verified status:** confirmed working in multi-instance setups on
@@ -228,17 +246,18 @@ If you're running a multi-site setup, I'd love to hear how it goes!
 ## Privacy
 
 PositionGuard is built privacy-first. The integration shows presence at
-**area level only**, never exact coordinates. The map in Home Assistant
-will display the area boundary, not a precise location point.
+**the level of places only**, never exact coordinates. The map in Home
+Assistant shows the place a member is at, as a circle the size of the
+place around its centre, never the member's own position.
 
 What's shared:
-- Whether each member is at any area in the group (`home` / `not_home`)
-- Which specific area, if any, they're in
+- Whether each member is at any place in the group (`home` / `not_home`)
+- Which place, if any, they're at
 - Whether sharing is active or paused
 
 What's never shared:
 - Exact GPS coordinates
-- Movement history outside of area transitions
+- Movement history beyond arriving at and leaving places
 - Any data about non-family-members nearby
 
 When a family member pauses sharing in the app, the integration
@@ -251,7 +270,7 @@ fire on paused users.
 ## Automation examples
 
 The examples below use a sample LA family group with parents Fred and
-Sarah, and kids Peter, John, and Sally. Areas defined: Home, School,
+Sarah, and kids Peter, John, and Sally. Places: Home, School,
 Grandma's House.
 
 ### Getting notified when someone is outside their usual area
@@ -301,15 +320,15 @@ automation:
           entity_id: light.living_room
 ```
 
-This fires when John transitions from outside any group area to inside
-any group area. If you want to be specific about *which* area he
-arrived at, see the next example.
+This fires when John goes from none of the group's places to any of
+them. If you want to be specific about *which* place he arrived at, see
+the next example.
 
-### Triggering on arrival at a specific area
+### Triggering on arrival at a specific place
 
-The `device_tracker` entity exposes an `area` attribute identifying
-which specific area within the group the member is in. Use a template
-condition to match a particular area:
+The `device_tracker` entity exposes an `area` attribute naming the place
+within the group the member is at. Use a template condition to match a
+particular place:
 
 ```yaml
 automation:
@@ -332,10 +351,10 @@ automation:
           media_content_type: "playlist"
 ```
 
-This pattern lets you keep one Family group with multiple areas
+This pattern lets you keep one Family group with several places
 (Home, School, Beach House, Grandma's House) and use templates to
-distinguish *which* area triggered the automation. You don't need to
-create a separate group per area.
+distinguish *which* place triggered the automation. You don't need to
+create a separate group per place.
 
 ### Triggering when a child arrives at school
 
@@ -343,7 +362,7 @@ A reliable "kid arrived at school safely" notification is one of the
 killer use cases for family presence. Two approaches — pick whichever
 fits your style.
 
-**Using the area attribute (no entity setup needed):**
+**Using the `area` attribute (no entity setup needed):**
 
 ```yaml
 automation:
@@ -363,7 +382,7 @@ automation:
           message: "Sally arrived at school"
 ```
 
-**Using the per-area binary sensor (cleaner, requires enabling the
+**Using the per-place binary sensor (cleaner, requires enabling the
 sensor first):**
 
 ```yaml
@@ -382,9 +401,9 @@ automation:
 The binary sensor approach is more readable in YAML but requires
 enabling the sensor first (see next section).
 
-### Per-area binary sensors (advanced)
+### Per-place binary sensors (advanced)
 
-For each (member, area) combination, a `binary_sensor` exists but is
+For each member and place, a `binary_sensor` exists but is
 **disabled by default** to avoid cluttering Home Assistant with dozens
 of entities most users won't reference.
 
@@ -401,10 +420,10 @@ Once enabled, automations using these sensors are simpler than the
 template-based approach — no `state_attr` calls, just direct state
 checks.
 
-### Multiple-area scenarios
+### Several places in one group
 
-The integration shines when you have multiple meaningful areas in a
-single group. Define all your common destinations as areas in the
+The integration shines when you have several meaningful places in a
+single group. Add all your common destinations as places in the
 PositionGuard app, then write automations using the `area` attribute:
 
 ```yaml
@@ -429,7 +448,7 @@ automation:
 ```
 
 This single automation announces every family-member arrival at every
-defined area, dynamically including the area name in the notification.
+place, including the place's name in the notification.
 
 ### Respecting sharing status
 
@@ -482,7 +501,7 @@ alerts:
     auto_dismiss_after: 60
 ```
 
-The first variant fires only on arrivals at a specific area. The second
+The first variant fires only on arrivals at a specific place. The second
 fires on any state transition (arrival or departure) and includes the
 state in the message.
 
@@ -497,7 +516,7 @@ In practice, this looks like:
 
 This integration is **read-only**. From Home Assistant, you cannot:
 
-- Create, modify, or delete groups, areas, or members
+- Create, modify, or delete groups, places, or members
 - Change sharing permissions
 - Send messages, invitations, or notifications
 
