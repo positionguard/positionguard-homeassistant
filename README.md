@@ -84,9 +84,7 @@ pause there is no earlier state to keep, so the integration waits and sets
 itself up once sharing is resumed.
 
 The integration creates one device per group with all member entities,
-visible under Settings → Devices & Services → PositionGuard:
-
-![PositionGuard device page in Home Assistant](docs/images/device-page.png)
+visible under Settings → Devices & Services → PositionGuard.
 
 ---
 
@@ -94,11 +92,10 @@ visible under Settings → Devices & Services → PositionGuard:
 
 - **Home Assistant**: 2026.3 or later (required for proper icon
   rendering)
-- **PositionGuard app**: latest version on the App Store
-  ([download](https://apps.apple.com/app/id6758687496)). Creating an API
-  key in the app needs PositionGuard 3.0 or later on iPhone. Android support is in open beta on [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app) 
-  (US and Sweden for now). If you're in another region or the beta is full, mention it in the [Discussions](https://github.com/positionguard/positionguard-homeassistant/discussions)
-  tab and I'll help you get access.
+- **PositionGuard app**: latest version, for iPhone on the
+  [App Store](https://apps.apple.com/app/id6758687496) or for Android on
+  [Google Play](https://play.google.com/store/apps/details?id=com.positionguard.app).
+  Creating an API key in the app needs PositionGuard 3.0 or later.
 - **HACS**: recommended for installation, though manual install is
   supported
 
@@ -114,8 +111,8 @@ household:
 - Up to 5 places
 - Up to 10 members per private group
 
-Premium, on iPhone, adds more places, unlimited groups and members, for
-larger setups. A typical family — one group, with home, school and work
+Premium adds more places, unlimited groups and members, for larger
+setups. A typical family — one group, with home, school and work
 as places, everyone in it — fits comfortably in the free tier.
 
 The integration polls the PositionGuard API every 30 seconds per configured group, 
@@ -126,8 +123,7 @@ which is well within the API's rate limits — no tuning needed.
 ## Installation
 
 You'll use the PositionGuard app (to set up your account and family,
-and to create an API key), and HACS (to install this integration). On
-Android, the key comes from the developer portal for now.
+and to create an API key), and HACS (to install this integration).
 
 ### 1. Install the PositionGuard app and set up your family
 
@@ -147,7 +143,7 @@ Android, the key comes from the developer portal for now.
 
 ### 2. Get an API key
 
-**On iPhone, PositionGuard 3.0 or later:**
+**In the app**, on iPhone or Android, PositionGuard 3.0 or later:
 
 1. Open **Settings → Developer → Create a key**.
 2. Give it a descriptive name (e.g., "Home Assistant") and choose
@@ -158,7 +154,7 @@ Android, the key comes from the developer portal for now.
 4. Tap **Create key** and copy the key — it's shown once only. Store it
    somewhere safe (a password manager works well).
 
-**On Android (0.9.x), or from a computer:** use the developer portal.
+**Or in the developer portal**, from any browser:
 
 1. Visit [dev.positionguardai.com](https://dev.positionguardai.com).
 2. Sign in with the same phone number you used for the app.
@@ -167,8 +163,7 @@ Android, the key comes from the developer portal for now.
 4. Copy the key — it's shown once only.
 
 Keys from the app and from the portal are the same kind of key, and
-either works here. Android 3.0 will create keys in the app the same way
-as iPhone once it ships.
+either works here.
 
 ### 3. Install the integration via HACS
 
