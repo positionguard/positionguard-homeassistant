@@ -4,7 +4,8 @@
   2. a new choice takes effect at once, without restarting Home Assistant;
   3. nothing of a group that is no longer selected is deleted: its device and
      entities stay in the registries, unavailable, and come back as they were;
-  4. an entry that was never reconfigured works as before.
+  4. the user can delete the device of a group that isn't ticked, and only that;
+  5. an entry that was never reconfigured works as before.
 
 These run the real flow and the real setup inside Home Assistant; only the
 API client is a stand-in.
@@ -21,6 +22,7 @@ from homeassistant.const import STATE_HOME, STATE_UNAVAILABLE
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 
 from custom_components.positionguard.api import PositionGuardAPIError
 from custom_components.positionguard.const import CONF_GROUP_IDS, DOMAIN
@@ -200,6 +202,70 @@ async def test_nothing_of_a_removed_group_is_deleted(hass, client, entry):
     await _choose(hass, entry, [GROUP_ID, WORK_ID])
     assert _entity_ids(hass, entry) == before
     assert hass.states.get("device_tracker.my_fred").state == STATE_HOME
+
+
+# --- deleting the device of a removed group ----------------------------------
+
+
+@pytest.fixture
+async def delete_device(hass, entry, hass_ws_client):
+    """What the Delete button on a device page sends."""
+    assert await async_setup_component(hass, "config", {})
+    ws = await hass_ws_client(hass)
+
+    async def _delete(group_id) -> bool:
+        device = _device(hass, entry, group_id)
+        await ws.send_json_auto_id(
+            {
+                "type": "config/device_registry/remove_config_entry",
+                "config_entry_id": entry.entry_id,
+                "device_id": device.id,
+            }
+        )
+        answer = await ws.receive_json()
+        await hass.async_block_till_done()
+        return answer["success"]
+
+    return _delete
+
+
+def _device(hass, entry, group_id):
+    return dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{entry.entry_id}_{group_id}")})
+
+
+async def test_the_device_of_a_ticked_group_cannot_be_deleted(hass, entry, delete_device):
+    # Ticked at setup, before any choice in Configure.
+    before = _entity_ids(hass, entry)
+    assert await delete_device(GROUP_ID) is False
+    assert _device(hass, entry, GROUP_ID) is not None
+    assert _entity_ids(hass, entry) == before
+
+    # Ticked in Configure, and not at setup.
+    await _choose(hass, entry, [GROUP_ID, WORK_ID])
+    before = _entity_ids(hass, entry)
+    assert await delete_device(WORK_ID) is False
+    assert await delete_device(GROUP_ID) is False
+    assert _entity_ids(hass, entry) == before
+    assert hass.states.get(FRED_IN_WORK).state == STATE_HOME
+
+
+async def test_the_device_of_an_unticked_group_can_be_deleted(hass, entry, delete_device):
+    await _choose(hass, entry, [WORK_ID])
+    work = {u: i for u, i in _entity_ids(hass, entry).items() if WORK_ID in u}
+    assert _device(hass, entry, GROUP_ID) is not None       # still here until the user deletes it
+
+    assert await delete_device(GROUP_ID) is True
+
+    assert _device(hass, entry, GROUP_ID) is None
+    assert hass.states.get(FRED_IN_FAMILY) is None
+    # Only that group's: Work has all of its own, and works.
+    assert _entity_ids(hass, entry) == work
+    assert hass.states.get(FRED_IN_WORK).state == STATE_HOME
+
+    # Ticked again later, the group is simply set up again.
+    await _choose(hass, entry, [GROUP_ID, WORK_ID])
+    assert _device(hass, entry, GROUP_ID) is not None
+    assert hass.states.get(FRED_IN_FAMILY).state == STATE_HOME
 
 
 # --- existing setups ---------------------------------------------------------

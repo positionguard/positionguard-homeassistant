@@ -13,6 +13,9 @@ HACS installs from GitHub releases; the version lives in
   its device and entities stay in Home Assistant as unavailable, so
   automations and dashboards still point at them. Tick the group again and
   the same entities come back, with the names you gave them.
+- **You can delete the device of a group you have unticked**, with its
+  entities, from the device's page. The device of a ticked group can't be
+  deleted.
 - Saving a new choice reloads the integration: the other groups' entities
   are unavailable for a moment too, as when Home Assistant restarts.
 - At least one group has to stay ticked, as at setup.

@@ -6,6 +6,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import PositionGuardClient
@@ -86,6 +87,18 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: ConfigEntry, device_entry: dr.DeviceEntry
+) -> bool:
+    """Whether the user may delete this device. Only they ever do.
+
+    A device is a group. One that is ticked in Configure would come back at
+    the next reload, so it can't be deleted; one that isn't, can.
+    """
+    ticked = {(DOMAIN, f"{entry.entry_id}_{gid}") for gid in selected_group_ids(entry)}
+    return not ticked & device_entry.identifiers
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
