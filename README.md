@@ -57,10 +57,10 @@ following entities per family member:
   states read **Outside** and **Inside**; the state itself stays `on` /
   `off`, which is what automations and history use.
 
-Each entity exposes useful attributes including `area` (the place in
-the group the member is at, if any) and `sharing_status` (`active` or
-`disabled`). When PositionGuard provides Safety Zone data, more ride
-along: `safety_status` (`at_area` / `in_zone` / `out_of_zone` /
+The device tracker's `area` attribute names the place in the group the
+member is at, if any. When PositionGuard provides Safety Zone data, the
+tracker and the "outside usual area" sensor carry more:
+`safety_status` (`at_area` / `in_zone` / `out_of_zone` /
 `stale`), `safety_area` (the name of the member's own matched place,
 when you're allowed to see it), `position_age_seconds`, and
 `position_fresh`. `position_fresh` is `false` while PositionGuard holds a
@@ -70,9 +70,12 @@ in automations that need "there right now". Servers that don't send it
 leave the attribute out.
 
 Both paused sharing and a temporary inability to reach PositionGuard render
-the entity `unavailable`. To distinguish the two in an automation, check the
-`sharing_status` attribute (`disabled` means the member paused sharing)
-rather than the entity state alone.
+the entity `unavailable`, and an `unavailable` entity has none of these
+attributes. The tracker's `sharing_status` can't tell the two apart either:
+it reads `active` while the entity is available, and is gone when the member
+pauses. What differs is how many entities it takes: a lost connection makes
+all of the integration's entities `unavailable` at once, a pause only that
+member's.
 
 **When your own account is paused.** Pausing in the PositionGuard app works
 both ways: nobody sees you, and you don't see others, and that includes this
@@ -440,7 +443,9 @@ automation:
 ```
 
 The binary sensor approach is more readable in YAML but requires
-enabling the sensor first (see next section).
+enabling the sensor first (see next section). It also runs when Sally
+comes straight from another of the group's places, which the `area`
+example doesn't (see [Several places in one group](#several-places-in-one-group)).
 
 ### Per-place binary sensors (advanced)
 
@@ -491,8 +496,45 @@ automation:
             {{ trigger.to_state.attributes.area }}
 ```
 
-This single automation announces every family-member arrival at every
-place, including the place's name in the notification.
+This single automation announces arrivals for the whole family, with the
+place's name in the notification.
+
+**Going from one place to another between two polls isn't a new arrival.**
+PositionGuard is polled every 30 seconds. If a member leaves one place and
+is at the next one by the following poll, the state stays `home` and only
+the `area` attribute changes, so nothing with `to: "home"` runs. To react to
+that too, trigger on the attribute instead:
+
+```yaml
+automation:
+  - alias: "Announce every change of place"
+    trigger:
+      - platform: state
+        entity_id:
+          - device_tracker.fred_in_family
+          - device_tracker.sarah_in_family
+          - device_tracker.john_in_family
+          - device_tracker.peter_in_family
+          - device_tracker.sally_in_family
+        attribute: area
+    condition:
+      - condition: template
+        value_template: >
+          {{ trigger.to_state.state == 'home'
+             and trigger.from_state
+             and trigger.from_state.state not in ['unavailable', 'unknown'] }}
+    action:
+      - service: notify.family
+        data:
+          message: >
+            {{ trigger.to_state.attributes.friendly_name }}
+            is now at
+            {{ trigger.to_state.attributes.area }}
+```
+
+It runs for ordinary arrivals as well, so use it instead of the one above,
+not beside it. The condition does what `not_from` does in the others: an
+entity that comes back from `unavailable` isn't announced.
 
 ### Respecting sharing status
 
@@ -500,26 +542,6 @@ When a family member pauses sharing in the PositionGuard app, their
 entities become `unavailable` rather than `not_home`. Automations that
 trigger on `home → not_home` transitions will correctly **not fire**
 when someone simply pauses sharing — only on actual departures.
-
-If you want to track sharing status explicitly, each entity exposes a
-`sharing_status` attribute (`active` or `disabled`):
-
-```yaml
-automation:
-  - alias: "Note when sharing is paused"
-    trigger:
-      - platform: state
-        entity_id: device_tracker.peter_in_family
-    condition:
-      - condition: template
-        value_template: >
-          {{ state_attr('device_tracker.peter_in_family',
-                        'sharing_status') == 'disabled' }}
-    action:
-      - service: notify.parents
-        data:
-          message: "Peter has paused location sharing"
-```
 
 ---
 

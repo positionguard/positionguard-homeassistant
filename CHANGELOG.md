@@ -3,7 +3,7 @@
 HACS installs from GitHub releases; the version lives in
 `custom_components/positionguard/manifest.json`.
 
-## 0.3.6 — unreleased
+## 0.3.6
 
 - **Configure can change the groups again.** The form failed before it
   opened, and a saved choice would have been ignored. It now opens with
@@ -22,6 +22,10 @@ HACS installs from GitHub releases; the version lives in
   `to: "home"`, runs then, for someone who has been home all along. A
   dropped connection has always done the same. The README's arrival examples
   now avoid it with `not_from`: see "Arrivals only, not entities coming back".
+- README corrections. The "Note when sharing is paused" example is gone: it
+  never ran, because an unavailable entity has no `sharing_status`. Going
+  from one place to another between two polls isn't a new arrival, and the
+  README now says so and shows an automation that reacts to it.
 - At least one group has to stay ticked, as at setup.
 - Setups that were never reconfigured keep the groups picked at setup, and
   every entity id and unique id is unchanged.
