@@ -48,6 +48,9 @@
           }
         }
       },
+      "error": {
+        "no_selection": "Please pick at least one group."
+      },
       "abort": {
         "cannot_connect": "Failed to reach PositionGuard. Try again later."
       }

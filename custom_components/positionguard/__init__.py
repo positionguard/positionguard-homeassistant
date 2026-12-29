@@ -29,6 +29,16 @@ PLATFORMS: list[Platform] = [
 ]
 
 
+def selected_group_ids(entry: ConfigEntry) -> list[str]:
+    """The groups to integrate: the last choice in Configure, else setup's.
+
+    Configure saves to the entry's options and leaves its data as it was, so
+    an entry that was never reconfigured has no options and keeps the groups
+    picked at setup.
+    """
+    return entry.options.get(CONF_GROUP_IDS, entry.data.get(CONF_GROUP_IDS, []))
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up PositionGuard from a config entry.
 
@@ -49,7 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = PositionGuardCoordinator(
         hass=hass,
         client=client,
-        group_ids=entry.data.get(CONF_GROUP_IDS, []),
+        group_ids=selected_group_ids(entry),
     )
     await coordinator.async_config_entry_first_refresh()
 
@@ -82,5 +92,11 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     """Handle options updates (from the 'Configure' button).
 
     We just reload the entry — coordinator re-inits with fresh config.
+
+    A group that is no longer selected is not polled, and its entities are
+    not created. They are NOT deleted: Home Assistant keeps its device and
+    entities in the registries, shown as unavailable, so automations,
+    dashboards and renamed entities still point at them, and selecting the
+    group again brings the same entities back.
     """
     await hass.config_entries.async_reload(entry.entry_id)

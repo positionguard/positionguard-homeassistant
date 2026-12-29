@@ -3,6 +3,23 @@
 HACS installs from GitHub releases; the version lives in
 `custom_components/positionguard/manifest.json`.
 
+## 0.3.6 — unreleased
+
+- **Configure can change the groups again.** The form failed before it
+  opened, and a saved choice would have been ignored. It now opens with
+  today's groups ticked, and a new choice takes effect at once, without
+  restarting Home Assistant.
+- **Nothing is deleted when you untick a group.** It is no longer polled, and
+  its device and entities stay in Home Assistant as unavailable, so
+  automations and dashboards still point at them. Tick the group again and
+  the same entities come back, with the names you gave them.
+- Saving a new choice reloads the integration: the other groups' entities
+  are unavailable for a moment too, as when Home Assistant restarts.
+- At least one group has to stay ticked, as at setup.
+- Setups that were never reconfigured keep the groups picked at setup, and
+  every entity id and unique id is unchanged.
+- The new PositionGuard icon.
+
 ## 0.3.5 — unreleased
 
 - **A paused account no longer makes every entity unavailable.** While the

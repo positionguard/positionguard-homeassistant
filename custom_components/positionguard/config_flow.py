@@ -11,6 +11,7 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers import selector
 
+from . import selected_group_ids
 from .api import (
     PositionGuardAPIError,
     PositionGuardAuthError,
@@ -170,8 +171,13 @@ class PositionGuardOptionsFlow(config_entries.OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Present the group re-selection form."""
+        errors: dict[str, str] = {}
+
         if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
+            if user_input.get(CONF_GROUP_IDS):
+                return self.async_create_entry(title="", data=user_input)
+            # As at setup: at least one group.
+            errors[CONF_GROUP_IDS] = "no_selection"
 
         # Re-fetch groups to show current names / catch any new groups.
         session = async_get_clientsession(self.hass)
@@ -192,6 +198,13 @@ class PositionGuardOptionsFlow(config_entries.OptionsFlow):
             for g in groups
         ]
 
+        # Tick today's groups. One the account has left is not in the list
+        # any more, and a ticked value outside the list can't be submitted.
+        available = {g["id"] for g in groups}
+        current = [
+            gid for gid in selected_group_ids(self.config_entry) if gid in available
+        ]
+
         schema = vol.Schema(
             {
                 vol.Required(CONF_GROUP_IDS, default=current): selector.SelectSelector(
@@ -204,4 +217,6 @@ class PositionGuardOptionsFlow(config_entries.OptionsFlow):
             }
         )
 
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(
+            step_id="init", data_schema=schema, errors=errors
+        )
