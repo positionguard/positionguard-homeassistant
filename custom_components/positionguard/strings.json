@@ -42,7 +42,7 @@
       "step": {
         "init": {
           "title": "Reconfigure PositionGuard",
-          "description": "Change which groups are integrated.",
+          "description": "Change which groups are integrated.\n\nSaving can make automations that react to someone being home run once. [How to avoid it]({readme_url}).",
           "data": {
             "group_ids": "Groups"
           }

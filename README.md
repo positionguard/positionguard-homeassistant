@@ -268,6 +268,35 @@ The examples below use a sample LA family group with parents Fred and
 Sarah, and kids Peter, John, and Sally. Places: Home, School,
 Grandma's House.
 
+### Arrivals only, not entities coming back
+
+Entities are sometimes `unavailable` for a while, and then come back with
+the state they had. An automation with only `to: "home"` runs at that
+moment, for someone who has been home all along. It happens when:
+
+- you save a new choice of groups in **Configure**, or reload the
+  integration;
+- PositionGuard couldn't be reached. One failed poll is bridged; after the
+  second in a row, entities are `unavailable` until the connection is back;
+- a member resumes sharing.
+
+The arrival examples below therefore have `not_from`:
+
+```yaml
+    trigger:
+      - platform: state
+        entity_id: device_tracker.john_in_family
+        not_from:
+          - "unavailable"
+          - "unknown"
+        to: "home"
+```
+
+It still runs when they come from any other state, another zone included.
+The price: someone who arrives while the entity is `unavailable` isn't
+announced. For departures, `from: "home"` with `to: "not_home"` does the
+same job.
+
 ### Getting notified when someone is outside their usual area
 
 The Safety Zone sensor exists for exactly one automation: tell me when a
@@ -298,6 +327,11 @@ attribute for `stale` if you want a separate "no recent position"
 automation), and when PositionGuard has no safety data at all the sensor
 goes `unavailable` rather than claiming the member is inside.
 
+This example has no `not_from`, on purpose: a phone that goes quiet and
+comes back outside the usual area goes from `unavailable` to `on`, and
+that is when you want to know. It can therefore run again after a reload
+or a dropped connection, if the member is still outside.
+
 ### Welcome someone home
 
 The simplest case — trigger on a member arriving home:
@@ -308,6 +342,9 @@ automation:
     trigger:
       - platform: state
         entity_id: device_tracker.john_in_family
+        not_from:
+          - "unavailable"
+          - "unknown"
         to: "home"
     action:
       - service: light.turn_on
@@ -331,6 +368,9 @@ automation:
     trigger:
       - platform: state
         entity_id: device_tracker.fred_in_family
+        not_from:
+          - "unavailable"
+          - "unknown"
         to: "home"
     condition:
       - condition: template
@@ -365,6 +405,9 @@ automation:
     trigger:
       - platform: state
         entity_id: device_tracker.sally_in_family
+        not_from:
+          - "unavailable"
+          - "unknown"
         to: "home"
     condition:
       - condition: template
@@ -386,6 +429,9 @@ automation:
     trigger:
       - platform: state
         entity_id: binary_sensor.sally_at_school
+        not_from:
+          - "unavailable"
+          - "unknown"
         to: "on"
     action:
       - service: notify.parents
@@ -432,6 +478,9 @@ automation:
           - device_tracker.john_in_family
           - device_tracker.peter_in_family
           - device_tracker.sally_in_family
+        not_from:
+          - "unavailable"
+          - "unknown"
         to: "home"
     action:
       - service: notify.family
@@ -496,9 +545,10 @@ alerts:
     auto_dismiss_after: 60
 ```
 
-The first variant fires only on arrivals at a specific place. The second
-fires on any state transition (arrival or departure) and includes the
-state in the message.
+The first variant shows arrivals at a specific place. The second shows on
+any state transition (arrival or departure) and includes the state in the
+message. The card has no `not_from`, so both can also show when an entity
+comes back from `unavailable`.
 
 In practice, this looks like:
 

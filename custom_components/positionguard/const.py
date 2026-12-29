@@ -35,5 +35,11 @@ MAX_CONSECUTIVE_FAILURES = 2
 # Attribution shown in HA UI for entities from this integration
 ATTRIBUTION = "Data provided by PositionGuard"
 
+# The README's section on arrivals, linked from the Configure form.
+README_ARRIVALS_URL = (
+    "https://github.com/positionguard/positionguard-homeassistant"
+    "#arrivals-only-not-entities-coming-back"
+)
+
 # Entity / device naming
 MANUFACTURER = "PositionGuard"

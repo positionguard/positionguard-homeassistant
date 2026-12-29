@@ -16,8 +16,12 @@ HACS installs from GitHub releases; the version lives in
 - **You can delete the device of a group you have unticked**, with its
   entities, from the device's page. The device of a ticked group can't be
   deleted.
-- Saving a new choice reloads the integration: the other groups' entities
-  are unavailable for a moment too, as when Home Assistant restarts.
+- **Saving a new choice can make automations run once.** Saving reloads the
+  integration, so every entity is unavailable for a moment and then comes
+  back. An automation that reacts to someone being home, with only
+  `to: "home"`, runs then, for someone who has been home all along. A
+  dropped connection has always done the same. The README's arrival examples
+  now avoid it with `not_from`: see "Arrivals only, not entities coming back".
 - At least one group has to stay ticked, as at setup.
 - Setups that were never reconfigured keep the groups picked at setup, and
   every entity id and unique id is unchanged.

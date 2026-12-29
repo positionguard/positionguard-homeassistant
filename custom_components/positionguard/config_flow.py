@@ -23,6 +23,7 @@ from .const import (
     CONF_GROUP_IDS,
     DEFAULT_BASE_URL,
     DOMAIN,
+    README_ARRIVALS_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -218,5 +219,8 @@ class PositionGuardOptionsFlow(config_entries.OptionsFlow):
         )
 
         return self.async_show_form(
-            step_id="init", data_schema=schema, errors=errors
+            step_id="init",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"readme_url": README_ARRIVALS_URL},
         )

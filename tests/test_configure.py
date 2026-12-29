@@ -25,7 +25,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.positionguard.api import PositionGuardAPIError
-from custom_components.positionguard.const import CONF_GROUP_IDS, DOMAIN
+from custom_components.positionguard.const import CONF_GROUP_IDS, DOMAIN, README_ARRIVALS_URL
 
 from .fixtures_data import GROUP_ID, make_group
 
@@ -95,6 +95,8 @@ async def test_the_form_opens_with_the_groups_from_setup_ticked(hass, entry):
     assert form["type"] is FlowResultType.FORM
     assert form["errors"] == {}
     assert _ticked(form) == [GROUP_ID]
+    # The line about automations has its link.
+    assert form["description_placeholders"] == {"readme_url": README_ARRIVALS_URL}
 
 
 async def test_the_form_opens_with_the_last_choice_ticked(hass, entry):
@@ -128,10 +130,12 @@ async def test_no_group_at_all_is_refused_and_changes_nothing(hass, entry):
     assert hass.states.get(FRED_IN_FAMILY).state == STATE_HOME
 
 
-def test_the_refusal_has_its_text():
+def test_the_refusal_and_the_link_have_their_text():
     folder = Path(__file__).parent.parent / "custom_components" / "positionguard"
     for name in ("strings.json", "translations/en.json"):
-        assert json.loads((folder / name).read_text())["options"]["error"]["no_selection"]
+        options = json.loads((folder / name).read_text())["options"]
+        assert options["error"]["no_selection"]
+        assert "({readme_url})" in options["step"]["init"]["description"]
 
 
 async def test_no_answer_from_positionguard_ends_the_form(hass, client, entry):
